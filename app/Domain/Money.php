@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain;
 
+use App\Exceptions\Domain\AmountTooLargeException;
 use App\Exceptions\Domain\CurrencyMismatchException;
 use InvalidArgumentException;
 
@@ -15,7 +16,9 @@ use InvalidArgumentException;
  * their currencies match. A currency mismatch is a recoverable business
  * error (CurrencyMismatchException). A negative amount or a malformed
  * currency code is a programming error (InvalidArgumentException) and is
- * not meant to be caught.
+ * not meant to be caught. A result that would not fit in a PHP int is
+ * an AmountTooLargeException, a business error the caller can report,
+ * instead of a silent float conversion.
  */
 final readonly class Money
 {
@@ -48,6 +51,10 @@ final readonly class Money
     {
         $this->assertSameCurrency($other);
 
+        if ($other->minorUnits > PHP_INT_MAX - $this->minorUnits) {
+            throw new AmountTooLargeException($this->currency);
+        }
+
         return new self($this->minorUnits + $other->minorUnits, $this->currency);
     }
 
@@ -55,6 +62,10 @@ final readonly class Money
     {
         if ($factor < 0) {
             throw new InvalidArgumentException("Cannot multiply Money by a negative factor, got {$factor}.");
+        }
+
+        if ($factor > 0 && $this->minorUnits > intdiv(PHP_INT_MAX, $factor)) {
+            throw new AmountTooLargeException($this->currency);
         }
 
         return new self($this->minorUnits * $factor, $this->currency);

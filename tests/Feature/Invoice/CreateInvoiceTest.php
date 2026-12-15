@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Customer;
+use App\Models\InvoiceNumberSequence;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -100,4 +101,33 @@ it('rejects a malformed payload at the HTTP boundary before the action runs', fu
     $this->postJson('/api/invoices', invoicePayload($customer, ['currency' => 'US']))
         ->assertStatus(422)
         ->assertJsonValidationErrors('currency');
+});
+
+it('continues an existing yearly counter instead of starting it again', function (): void {
+    InvoiceNumberSequence::query()->create([
+        'prefix' => 'INV',
+        'year' => (int) date('Y'),
+        'last_sequence' => 41,
+    ]);
+    $customer = Customer::factory()->create();
+
+    $this->postJson('/api/invoices', invoicePayload($customer))
+        ->assertCreated()
+        ->assertJsonPath('data.number', 'INV-'.date('Y').'-0042');
+
+    expect(InvoiceNumberSequence::query()->count())->toBe(1);
+});
+
+it('rejects a total too large to store as a business rule violation, not a 500', function (): void {
+    $customer = Customer::factory()->create();
+
+    $payload = invoicePayload($customer, ['lines' => [
+        ['description' => 'Huge line', 'quantity' => 2, 'unit_amount_minor_units' => PHP_INT_MAX],
+    ]]);
+
+    $this->postJson('/api/invoices', $payload)
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'amount_too_large');
+
+    $this->assertDatabaseCount('invoices', 0);
 });

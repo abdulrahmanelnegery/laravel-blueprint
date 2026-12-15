@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Money;
+use App\Exceptions\Domain\AmountTooLargeException;
 use App\Exceptions\Domain\CurrencyMismatchException;
 
 it('adds two amounts of the same currency into a new instance', function (): void {
@@ -44,4 +45,18 @@ it('normalises the currency code to upper case', function (): void {
 
 it('exposes a decimal representation for display', function (): void {
     expect(Money::of(1299, 'USD')->toDecimal())->toBe(12.99);
+});
+
+it('refuses a sum that would not fit in an int instead of turning it into a float', function (): void {
+    Money::of(PHP_INT_MAX, 'USD')->add(Money::of(1, 'USD'));
+})->throws(AmountTooLargeException::class);
+
+it('refuses a product that would not fit in an int', function (): void {
+    Money::of(intdiv(PHP_INT_MAX, 2) + 1, 'USD')->multiply(2);
+})->throws(AmountTooLargeException::class);
+
+it('still multiplies right up to the largest int', function (): void {
+    expect(Money::of(intdiv(PHP_INT_MAX, 2), 'USD')->multiply(2)->minorUnits)
+        ->toBe(intdiv(PHP_INT_MAX, 2) * 2)
+        ->and(Money::of(PHP_INT_MAX, 'USD')->multiply(0)->isZero())->toBeTrue();
 });

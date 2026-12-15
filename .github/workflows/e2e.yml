@@ -1,0 +1,61 @@
+name: e2e
+
+# Boots the app the way a developer does (php artisan serve on SQLite,
+# migrated and seeded), calls POST /api/invoices for every outcome, checks
+# each answer and the audit log, and draws docs/screenshots/*.png from the run.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Prepare a fresh SQLite database with demo data
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          touch database/database.sqlite
+          php artisan migrate --seed --force
+      - name: Start the app
+        run: |
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/up || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          echo "/up answered $code"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright
+        run: |
+          (cd tools/screenshots && npm install --no-save --no-package-lock playwright@1.49)
+          (cd tools/screenshots && npx playwright install --with-deps chromium)
+      - run: node tools/screenshots/run.mjs
+      - name: App log
+        if: always()
+        run: tail -100 storage/logs/laravel.log serve.log || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/*.png
+      - name: Print the images (base64) so they can be checked from the log
+        run: |
+          for f in docs/screenshots/*.png; do
+            echo "=====BEGIN $f $(sha256sum "$f" | cut -c1-64)"
+            base64 -w 76 "$f"
+            echo "=====END $f"
+          done

@@ -34,6 +34,13 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      # Laravel reads .env on boot; without one, PHPUnit reports a warning
+      # from phpdotenv for every feature test. The key is generated per run.
+      - name: Create .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
       - name: Check formatting (Pint)
         run: vendor/bin/pint --test
 
@@ -41,4 +48,22 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress
 
       - name: Tests (Pest)
-        run: vendor/bin/pest
+        run: vendor/bin/pest --display-warnings --fail-on-warning
+
+  docs:
+    name: Diagrams render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Render every Mermaid block with mermaid-cli (fails on a broken diagram)
+        run: |
+          npm install -g @mermaid-js/mermaid-cli@11
+          echo '{"args":["--no-sandbox"]}' > /tmp/puppeteer.json
+          for f in README.md docs/*.md; do
+            grep -q '```mermaid' "$f" || { echo "skip $f (no diagrams)"; continue; }
+            mmdc -p /tmp/puppeteer.json -i "$f" -o "/tmp/out-$(basename "$f")" -q
+            echo "ok $f"
+          done
