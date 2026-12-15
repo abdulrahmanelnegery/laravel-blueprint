@@ -4,22 +4,20 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Customer;
 use Illuminate\Database\Seeder;
 
-class DatabaseSeeder extends Seeder
+/**
+ * Demo data for a local run: two active customers and one inactive one,
+ * so every business rule in CreateInvoice can be tried by hand. Fixed
+ * names and example.com addresses keep runs repeatable.
+ */
+final class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        Customer::factory()->create(['name' => 'Northwind Studio', 'email' => 'billing@northwind.example.com']);
+        Customer::factory()->create(['name' => 'Blue Harbor Cafe', 'email' => 'accounts@blueharbor.example.com']);
+        Customer::factory()->inactive()->create(['name' => 'Old Mill Bakery', 'email' => 'hello@oldmill.example.com']);
     }
 }

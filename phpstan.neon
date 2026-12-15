@@ -6,6 +6,7 @@ parameters:
     paths:
         - app
         - database/factories
+        - database/seeders
         - routes
     tmpDir: build/phpstan
     checkModelProperties: true

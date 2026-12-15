@@ -17,16 +17,23 @@ final class EloquentInvoiceRepository implements InvoiceRepository
         $prefix = strtoupper($prefix);
 
         return DB::transaction(function () use ($prefix, $year): InvoiceNumber {
+            // Make sure the counter row exists before locking it. Without
+            // this, two requests issuing the first invoice of a year would
+            // both find no row, both insert one and the second would fail
+            // on the (prefix, year) unique index. insertOrIgnore is a no-op
+            // when the row is already there, so the lock below always has
+            // a row to wait on.
+            InvoiceNumberSequence::query()->insertOrIgnore([
+                'prefix' => $prefix,
+                'year' => $year,
+                'last_sequence' => 0,
+            ]);
+
             $sequence = InvoiceNumberSequence::query()
                 ->where('prefix', $prefix)
                 ->where('year', $year)
                 ->lockForUpdate()
-                ->first()
-                ?? new InvoiceNumberSequence([
-                    'prefix' => $prefix,
-                    'year' => $year,
-                    'last_sequence' => 0,
-                ]);
+                ->firstOrFail();
 
             $sequence->last_sequence++;
             $sequence->save();
