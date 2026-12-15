@@ -127,11 +127,13 @@ Tests use an in memory SQLite database; no services to start.
 
 - **Pint** (`pint.json`): Laravel preset plus `declare_strict_types` and ordered
   imports and class elements.
-- **PHPStan + Larastan** (`phpstan.neon`): level 8, `app/`, `routes/` and
-  `database/factories/`. Level 8 is realistic here only because the codebase is
+- **PHPStan + Larastan** (`phpstan.neon`): level 8, `app/`, `routes/`,
+  `database/factories/` and `database/seeders/`. Level 8 is realistic here only because the codebase is
   small and clean; on a legacy codebase you would start lower and ratchet up.
 - **CI** (`.github/workflows/ci.yml`): Pint, PHPStan, Pest on PHP 8.4, plus a
   job that renders every Mermaid diagram in the docs and fails on a broken one.
+  CI copies `.env.example` to `.env` first, the way you would locally, and runs
+  Pest with `--fail-on-warning`, so a PHP warning fails the build.
 - **e2e** (`.github/workflows/e2e.yml`): boots the app with `php artisan serve`
   on a seeded SQLite database, calls the API for every outcome (11 checks,
   including the audit log) and takes the screenshots below from that run.
