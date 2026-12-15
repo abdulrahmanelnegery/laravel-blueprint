@@ -41,7 +41,7 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress
 
       - name: Tests (Pest)
-        run: vendor/bin/pest
+        run: vendor/bin/pest --display-warnings
 
   docs:
     name: Diagrams render
