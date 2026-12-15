@@ -98,7 +98,7 @@ const css = `body{margin:0;padding:28px;background:#0d1117;color:#e6edf3;font:14
 const cards = (title, items) => `<!doctype html><meta charset="utf-8"><style>${css}</style><h1>${esc(title)}</h1>${items.map((s) => `<div class="step">
   <div class="head"><span class="m">POST</span><code>/api/invoices</code><span>${esc(s.title)}</span>
   <span class="s ${s.status < 400 ? 'ok' : 'bad'}">${s.status}</span></div>
-  <div class="cols"><pre><span class="label">request</span>\n${pretty(s.body)}</pre>
+  <div class="cols"><pre><span class="label">request</span>\n${pretty(s.body).replace('"9223372036854775807"', '9223372036854775807')}</pre>
   <pre><span class="label">response</span>\n${pretty(s.response)}</pre></div></div>`).join('')}`;
 
 // Measured: subtotal of every invoice created in this run, per invoice number.
