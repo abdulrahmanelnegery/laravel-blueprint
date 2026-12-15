@@ -34,6 +34,13 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      # Laravel reads .env on boot; without one, PHPUnit reports a warning
+      # from phpdotenv for every feature test. The key is generated per run.
+      - name: Create .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
       - name: Check formatting (Pint)
         run: vendor/bin/pint --test
 
@@ -41,7 +48,7 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress
 
       - name: Tests (Pest)
-        run: vendor/bin/pest --display-warnings
+        run: vendor/bin/pest --display-warnings --fail-on-warning
 
   docs:
     name: Diagrams render
